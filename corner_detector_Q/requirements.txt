@@ -1,0 +1,6 @@
+mysql-connector-python
+pillow
+pika
+ultralytics
+opencv-python
+numpy
