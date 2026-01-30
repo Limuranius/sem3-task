@@ -1,6 +1,8 @@
 mysql-connector-python
 pillow
 pika
+onnxruntime
 ultralytics
 opencv-python
 numpy
+python-shogi

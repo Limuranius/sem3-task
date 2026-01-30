@@ -1,9 +1,13 @@
 from flask import Flask, render_template, request, jsonify
-from src import database, connections, image_database, config
+import database, connections, image_database, config
 from PIL import Image
 import json
 
+import my_logger
+logger = my_logger.create_logger("Backend")
+
 app = Flask(__name__, template_folder="templates")
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0 
 
 
 @app.route('/')
@@ -18,10 +22,8 @@ def get_info():
     Ouput: row from database as json
     """
     id = request.args["id"]
-    conn = connections.get_mysql_connection()
-    cursor = conn.cursor()
-    print(database.get_row(cursor, id).to_dict())
-    return jsonify(database.get_row(cursor, id).to_dict())
+    logger.info("Get info: " + str(database.get_row(id).to_dict()))
+    return jsonify(database.get_row(id).to_dict())
 
 
 @app.route('/send_image', methods=['POST'])
@@ -42,14 +44,7 @@ def send_image():
     image_database.ImageDB("/image_db").create(id, img)
 
     # Сохранить данные о изображении в бд
-    conn = connections.get_mysql_connection()
-    curs = conn.cursor()
-    database.insert_row(curs, id)
-    conn.commit()
-
-    # print(image, flush=True)
-    # print(id, flush=True)
-    # print(type(image), flush=True)
+    database.insert_row(id)
 
     mq_conn = connections.get_rabbitmq_connection()
     channel = mq_conn.channel()
@@ -74,12 +69,14 @@ def send_corners():
     Input: id, corners
     Ouput: corners saved to database, added to recognizer queue
     """
-    id = request.form.get("id")
-    corners = request.form.get("corners")
+    data = request.get_json()
+    id = data["id"]
+    corners = data["corners"]
+    # id = request.form.get("id")
+    # corners = request.form.get("corners")
     print("Got corners:", corners)
 
     database.update_row(
-        cursor=connections.get_mysql_connection().cursor(),
         row_id=id,
         corners=corners,
     )

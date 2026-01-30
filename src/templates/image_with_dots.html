@@ -1,0 +1,105 @@
+<style>
+    .image-wrapper {
+        position: relative;
+        display: inline-block;
+        user-select: none;
+    }
+
+    .image-wrapper img {
+        display: block;
+        max-width: 100%;
+    }
+
+    .dot {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        background: red;
+        border-radius: 50%;
+        cursor: pointer;
+        transform: translate(-50%, -50%);
+    }
+</style>
+
+
+<div class="image-wrapper" id="imageWrapper">
+    <img id="mainImage" src="https://placehold.co/600x400" />
+</div>
+
+<script>
+    const wrapper = document.getElementById("imageWrapper");
+    const img = document.getElementById("mainImage");
+
+    const dots = [];
+    const dotData = [
+        { x: 0.2, y: 0.2 },
+        { x: 0.8, y: 0.2 },
+        { x: 0.8, y: 0.8 },
+        { x: 0.2, y: 0.8 }
+    ];
+
+    let activeDot = null;
+
+    // Create dots
+    dotData.forEach((pos, index) => {
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        wrapper.appendChild(dot);
+        dots.push(dot);
+
+        dot.addEventListener("mousedown", () => {
+            activeDot = index;
+        });
+    });
+
+    // Mouse move handler
+    document.addEventListener("mousemove", (e) => {
+        if (activeDot === null) return;
+
+        const rect = img.getBoundingClientRect();
+        let x = (e.clientX - rect.left) / rect.width;
+        let y = (e.clientY - rect.top) / rect.height;
+
+        x = Math.max(0, Math.min(1, x));
+        y = Math.max(0, Math.min(1, y));
+
+        dotData[activeDot] = { x, y };
+        renderDots();
+    });
+
+    // Mouse up handler
+    document.addEventListener("mouseup", () => {
+        activeDot = null;
+    });
+
+    // Render dots
+    function renderDots() {
+        const rect = img.getBoundingClientRect();
+
+        dots.forEach((dot, i) => {
+            dot.style.left = `${dotData[i].x * rect.width}px`;
+            dot.style.top = `${dotData[i].y * rect.height}px`;
+        });
+    }
+
+    // Public API
+    window.setDotPositions = function (positions) {
+        positions.forEach((p, i) => {
+            if (dotData[i]) {
+                dotData[i].x = p.x;
+                dotData[i].y = p.y;
+            }
+        });
+        renderDots();
+    };
+
+    window.getDotPositions = function () {
+        return dotData.map(p => ({ ...p }));
+    };
+
+    // Re-render on resize
+    window.addEventListener("resize", renderDots);
+
+    // Initial render after image loads
+    img.onload = renderDots;
+</script>

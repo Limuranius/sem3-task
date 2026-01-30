@@ -18,7 +18,7 @@ services:
       MYSQL_PASSWORD: admin
     volumes:
       - ./data/shogi_vision_database:/var/lib/mysql
-      - ./data/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./containers/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
       - "3306:3306"
 
@@ -39,7 +39,8 @@ services:
     ports:
       - 5000:5000
     build: 
-      context: ./backend
+      context: ./containers/backend
+    command: python ./src/run_backend.py
     depends_on:
       - mysql_database
       - rabbitmq
@@ -48,21 +49,28 @@ services:
       - ./src:/app/src
 
   corner_q:
-    build: ./corner_detector_Q
+    build: ./containers/corner_detector_Q
+    command: python ./src/run_detector_consumer.py
     depends_on:
       - rabbitmq
+      - mysql_database
     volumes:
       - ./data/image_db:/image_db
       - ./src:/app/src
+      - ./data/models:/app/models
   
   recognizer_q:
-    build: ./recognizer_Q
+    build: ./containers/recognizer_Q
+    command: python ./src/run_recognizer_consumer.py
     depends_on:
       - rabbitmq
+      - mysql_database
     volumes:
       - ./data/image_db:/image_db
       - ./src:/app/src
+      - ./data/models:/app/models
   
+
   # engine_q:
   #   build: ./engine_Q
   #   depends_on:
