@@ -20,7 +20,6 @@ function send_image() {
     const fileInput = document.getElementById('imageInput')
     const formData = new FormData()
     var id = getTimestampString()
-    const data = {id: id}
     formData.append('image', fileInput.files[0]);
     formData.append('id', id);
     IMAGE_ID = id
@@ -119,9 +118,3 @@ function displayImage() {
     // Read the image file as a data URL
     reader.readAsDataURL(file);
 }
-
-// Optional: Display image immediately when file is selected
-document.getElementById('imageInput').addEventListener('change', function() {
-    // You can uncomment this line to display image immediately on file selection
-    // displayImage();
-});
