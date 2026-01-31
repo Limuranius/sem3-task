@@ -167,6 +167,7 @@ FIGURE_ICONS_PATHS = {
 
 
 def get_figure_image(figure: Figure, direction: Direction):
+    print(FIGURE_ICONS_PATHS[figure])
     figure_img = cv2.imread(FIGURE_ICONS_PATHS[figure])
     if direction == Direction.DOWN:
         figure_img = cv2.rotate(figure_img, cv2.ROTATE_180)

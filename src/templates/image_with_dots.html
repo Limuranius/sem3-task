@@ -22,7 +22,7 @@
 </style>
 
 
-<div class="image-wrapper" id="imageWrapper">
+<div class="panel" id="imageWrapper">
     <img id="mainImage" src="https://placehold.co/600x400" />
 </div>
 
@@ -84,10 +84,21 @@
 
     // Public API
     window.setDotPositions = function (positions) {
+        console.log("Initial points", positions)
+        positions[0][1] /= img.naturalWidth;
+        positions[1][1] /= img.naturalWidth;
+        positions[2][1] /= img.naturalWidth;
+        positions[3][1] /= img.naturalWidth;
+        positions[0][0] /= img.naturalHeight;
+        positions[1][0] /= img.naturalHeight;
+        positions[2][0] /= img.naturalHeight;
+        positions[3][0] /= img.naturalHeight;
+        console.log("Normalized points", positions)
+        console.log(img.naturalWidth, img.naturalHeight)
         positions.forEach((p, i) => {
             if (dotData[i]) {
-                dotData[i].x = p.x;
-                dotData[i].y = p.y;
+                dotData[i].x = p[1];
+                dotData[i].y = p[0];
             }
         });
         renderDots();

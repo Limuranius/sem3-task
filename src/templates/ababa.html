@@ -101,8 +101,7 @@
 </head>
 
 <body>
-
-    <h1>Image Corner Recognition</h1>
+    <h1>ShogiVision</h1>
 
     <div class="container">
 
@@ -120,9 +119,10 @@
         </div>
 
         <!-- SECOND IMAGE -->
-        <div class="panel" id="panel2">
+        <!-- <div class="panel" id="panel2">
             <img id="img2" />
-        </div>
+        </div> -->
+        {% include 'image_with_dots.html' %}
 
         <!-- BUTTON 2 -->
         <div class="button-col">
@@ -134,7 +134,6 @@
             <img id="img3" />
             <div class="result-text" id="resultText"></div>
         </div>
-
     </div>
 
     <script>
@@ -148,7 +147,7 @@
         const recognizeBtn = document.getElementById('recognizeBtn');
 
         let uploadedFile = null;
-        let dots = [];
+        // let dots = [];
 
         /* =======================
            DRAG & DROP IMAGE
@@ -182,13 +181,13 @@
         /* =======================
            POLLING FUNCTION
            ======================= */
-        function pollGetInfo(callback) {
+        function pollGetInfo(callback, field) {
             const interval = setInterval(async () => {
                 const params = new URLSearchParams({id: IMAGE_ID}).toString()
                 const res = await fetch(`/get_info?${params}`)
                 const data = await res.json();
 
-                if (data) {
+                if (data[field]) {
                     clearInterval(interval);
                     callback(data);
                 }
@@ -233,39 +232,11 @@
             });
 
             pollGetInfo(data => {
-                // data = { points: [{x,y}, ...] }
-                img2.src = img1.src;
-                setDots(data.corners);
+                document.getElementById("mainImage").src = img1.src;
+                setDotPositions(data.corners);
                 recognizeBtn.disabled = false;
-            });
+            }, "corners");
         });
-
-        /* =======================
-           DOT METHODS
-           ======================= */
-        function setDots(points) {
-            clearDots();
-
-            points.forEach(p => {
-                const dot = document.createElement('div');
-                dot.className = 'dot';
-                dot.style.left = (p.x * 100) + '%';
-                dot.style.top = (p.y * 100) + '%';
-
-                makeDraggable(dot);
-                panel2.appendChild(dot);
-                dots.push(dot);
-            });
-        }
-
-        function getDots() {
-            const rect = panel2.getBoundingClientRect();
-
-            return dots.map(dot => ({
-                x: dot.offsetLeft / rect.width,
-                y: dot.offsetTop / rect.height
-            }));
-        }
 
         function clearDots() {
             dots.forEach(d => d.remove());
@@ -291,19 +262,37 @@
            RECOGNIZE
            ======================= */
         recognizeBtn.addEventListener('click', async () => {
-            const corners = getDots();
+            // const corners = getDots();
+            const corners = getDotPositions();
+
+            const send_corners = [
+                [Math.round(corners[0].y * img.naturalHeight), Math.round(corners[0].x * img.naturalWidth)],
+                [Math.round(corners[1].y * img.naturalHeight), Math.round(corners[1].x * img.naturalWidth)],
+                [Math.round(corners[2].y * img.naturalHeight), Math.round(corners[2].x * img.naturalWidth)],
+                [Math.round(corners[3].y * img.naturalHeight), Math.round(corners[3].x * img.naturalWidth)],
+            ]
+
+            console.log("Sending", send_corners);
+
+            var data = {
+                "id": IMAGE_ID,
+                "corners": send_corners,
+            }
 
             await fetch('/send_corners', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(corners)
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                // body: formData,
+                body: JSON.stringify(data),
             });
 
             pollGetInfo(data => {
                 // data = { image: "base64 or url", text: "result" }
-                img3.src = data.image;
-                document.getElementById('resultText').innerText = data.text;
-            });
+                img3.src = `data:image/png;base64,${data.image}`;
+                document.getElementById('resultText').innerText = data.sfen;
+            }, "sfen");
         });
     </script>
 

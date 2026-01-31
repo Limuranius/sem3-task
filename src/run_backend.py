@@ -3,6 +3,8 @@ import database, connections, image_database, config
 from PIL import Image
 import json
 
+import io, base64
+
 import my_logger
 logger = my_logger.create_logger("Backend")
 
@@ -23,7 +25,20 @@ def get_info():
     """
     id = request.args["id"]
     logger.info("Get info: " + str(database.get_row(id).to_dict()))
-    return jsonify(database.get_row(id).to_dict())
+    info = database.get_row(id).to_dict()
+
+    name = f"board_{id}"
+    db = image_database.ImageDB()
+    if db.exists(name):
+        img = db.get(name)
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        img_base64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+    else:
+        img_base64 = None
+    info["image"] = img_base64
+
+    return jsonify(info)
 
 
 @app.route('/send_image', methods=['POST'])
